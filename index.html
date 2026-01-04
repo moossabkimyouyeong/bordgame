@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board Game Lounge</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#0b0f14;
+  color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;
+}
+header{
+  padding:16px;
+  border-bottom:1px solid #222;
+}
+header h1{margin:0;font-size:18px}
+header p{margin:6px 0 0;font-size:12px;color:#aaa}
+
+/* tabs */
+.tabs{display:flex;gap:8px;padding:12px}
+.tab{
+  flex:1;
+  padding:14px 0;
+  text-align:center;
+  border-radius:14px;
+  background:#1a2433;
+  font-weight:800;
+}
+.tab.active{background:#d6b46a;color:#000}
+
+.game{padding:12px}
+.hidden{display:none}
+.status{
+  text-align:center;
+  margin-bottom:8px;
+  font-size:13px;
+  color:#ccc;
+}
+
+/* === 핵심: 보드만 정사각형 === */
+.boardWrap{
+  width:94vw;
+  max-width:420px;
+  aspect-ratio:1/1;
+  margin:0 auto;
+}
+
+/* ===== OTHELLO ===== */
+.othello{
+  width:100%;
+  height:100%;
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  grid-template-rows:repeat(8,1fr);
+  gap:0;
+  background:#0f3d2e;
+  border-radius:16px;
+  overflow:hidden;
+}
+.o-cell{
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  /* border ❌ → inset shadow */
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);
+}
+.disc{
+  width:70%;
+  height:70%;
+  border-radius:50%;
+}
+.black{background:#000}
+.white{background:#fff}
+
+/* ===== TTT ===== */
+.ttt{
+  width:100%;
+  height:100%;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);
+}
+.ttt div{
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:20vw;
+  box-shadow:inset 0 0 0 1px #555;
+}
+
+/* button */
+button{
+  width:100%;
+  padding:14px;
+  margin-top:12px;
+  border:none;
+  border-radius:14px;
+  background:#1a2433;
+  color:#fff;
+  font-weight:800;
+}
+
+/* modal */
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.6);
+  display:none;
+  align-items:center;
+  justify-content:center;
+}
+.modal.show{display:flex}
+.card{
+  background:#1a2433;
+  padding:20px;
+  border-radius:16px;
+  width:280px;
+  text-align:center;
+}
+.card button{
+  background:#d6b46a;
+  color:#000;
+}
+
+/* donation */
+.donate{
+  margin:24px 14px 30px;
+  padding:18px;
+  border-radius:18px;
+  background:#1c2636;
+}
+.acct{font-family:monospace;font-size:16px;font-weight:800}
+.name{font-size:12px;color:#aaa;margin-top:6px}
+.copy{
+  margin-top:12px;
+  padding:12px;
+  text-align:center;
+  border-radius:12px;
+  background:#d6b46a;
+  color:#000;
+  font-weight:900;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Board Game Lounge</h1>
+  <p>오델로 · 틱택토 · 칸 문제 해결</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="show('othello',this)">오델로</div>
+  <div class="tab" onclick="show('ttt',this)">틱택토</div>
+</div>
+
+<!-- OTHELLO -->
+<div id="othello" class="game">
+  <div class="status" id="oStatus">흑 차례</div>
+  <div class="boardWrap">
+    <div id="oBoard" class="othello"></div>
+  </div>
+  <button onclick="initO()">오델로 다시하기</button>
+</div>
+
+<!-- TTT -->
+<div id="ttt" class="game hidden">
+  <div class="status" id="tStatus">X 차례</div>
+  <div class="boardWrap">
+    <div id="tBoard" class="ttt"></div>
+  </div>
+  <button onclick="initT()">틱택토 다시하기</button>
+</div>
+
+<!-- DONATION -->
+<div class="donate">
+  <h2>후원 보드</h2>
+  <div class="acct">KB국민 604490-74-445627</div>
+  <div class="name">예금주 임종혁</div>
+  <div class="copy" onclick="copyAcct()">📋 계좌 복사</div>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="modal">
+  <div class="card">
+    <h2 id="mTitle">게임 종료</h2>
+    <p id="mText"></p>
+    <button onclick="closeModal()">확인</button>
+  </div>
+</div>
+
+<script>
+function show(id,el){
+  document.querySelectorAll('.game').forEach(g=>g.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+function copyAcct(){
+  navigator.clipboard.writeText("KB국민 604490-74-445627 예금주 임종혁");
+  alert("계좌가 복사되었습니다");
+}
+function showModal(t,m){
+  mTitle.textContent=t;
+  mText.textContent=m;
+  modal.classList.add("show");
+}
+function closeModal(){modal.classList.remove("show")}
+
+/* ===== OTHELLO ===== */
+const SIZE=8;
+let O,OT,passCount;
+
+function initO(){
+  O=[...Array(SIZE)].map(()=>Array(SIZE).fill(0));
+  O[3][3]=2;O[3][4]=1;O[4][3]=1;O[4][4]=2;
+  OT=1;passCount=0;
+  drawO();updateO();
+}
+function updateO(){
+  oStatus.textContent=(OT===1?"흑":"백")+" 차례";
+}
+function drawO(){
+  oBoard.innerHTML="";
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    const d=document.createElement("div");
+    d.className="o-cell";
+    if(O[r][c]){
+      const s=document.createElement("div");
+      s.className="disc "+(O[r][c]==1?"black":"white");
+      d.appendChild(s);
+    }
+    d.onclick=()=>placeO(r,c);
+    oBoard.appendChild(d);
+  }
+}
+function flips(r,c){
+  if(O[r][c])return[];
+  const res=[],dir=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  for(const[dr,dc]of dir){
+    let rr=r+dr,cc=c+dc,tmp=[];
+    while(rr>=0&&cc>=0&&rr<SIZE&&cc<SIZE&&O[rr][cc]===3-OT){
+      tmp.push([rr,cc]);rr+=dr;cc+=dc;
+    }
+    if(tmp.length&&rr>=0&&cc>=0&&rr<SIZE&&cc<SIZE&&O[rr][cc]===OT){
+      res.push(...tmp);
+    }
+  }
+  return res;
+}
+function hasMove(){
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    if(flips(r,c).length)return true;
+  }
+  return false;
+}
+function endGame(){
+  let b=0,w=0;
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    if(O[r][c]==1)b++;
+    if(O[r][c]==2)w++;
+  }
+  if(b>w)showModal("게임 종료","흑 승리 ("+b+" : "+w+")");
+  else if(w>b)showModal("게임 종료","백 승리 ("+w+" : "+b+")");
+  else showModal("게임 종료","무승부 ("+b+" : "+w+")");
+}
+function placeO(r,c){
+  const f=flips(r,c);
+  if(!f.length)return;
+  O[r][c]=OT;
+  f.forEach(([rr,cc])=>O[rr][cc]=OT);
+  OT=3-OT;
+  if(!hasMove()){
+    passCount++;
+    OT=3-OT;
+    if(passCount>=2){endGame();return;}
+  }else passCount=0;
+  drawO();updateO();
+}
+initO();
+
+/* ===== TTT ===== */
+let T,TT;
+function initT(){
+  T=Array(9).fill("");
+  TT="X";
+  drawT();updateT();
+}
+function updateT(){tStatus.textContent=TT+" 차례"}
+function drawT(){
+  tBoard.innerHTML="";
+  const w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(let i=0;i<9;i++){
+    const d=document.createElement("div");
+    d.textContent=T[i];
+    d.onclick=()=>{
+      if(T[i])return;
+      T[i]=TT;
+      for(const l of w){
+        if(T[l[0]]&&T[l[0]]===T[l[1]]&&T[l[0]]===T[l[2]]){
+          alert(TT+" 승리");initT();return;
+        }
+      }
+      if(T.every(v=>v)){alert("무승부");initT();return;}
+      TT=TT==="X"?"O":"X";
+      updateT();drawT();
+    };
+    tBoard.appendChild(d);
+  }
+}
+initT();
+</script>
+
+</body>
+</html>
